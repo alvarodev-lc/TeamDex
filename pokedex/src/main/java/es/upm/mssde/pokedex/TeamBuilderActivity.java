@@ -43,7 +43,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -448,6 +447,10 @@ public class TeamBuilderActivity extends AppCompatActivity {
             WindowCompat.getInsetsController(getWindow(), searchInput).hide(WindowInsetsCompat.Type.ime());
             return true;
         });
+        loadPokemonNames();
+    }
+
+    private void loadPokemonNames() {
         pokeAPI.loadAllPokemonNames(() -> {
             if (!isFinishing() && !isDestroyed()) {
                 refreshSearchResults();
@@ -482,6 +485,8 @@ public class TeamBuilderActivity extends AppCompatActivity {
         }
         if (!pokeAPI.isAllNamesLoaded()) {
             showSearchMessage(getString(R.string.team_search_loading));
+            // Retries when the first request failed; does nothing while one is in flight.
+            loadPokemonNames();
             return;
         }
 
@@ -491,10 +496,10 @@ public class TeamBuilderActivity extends AppCompatActivity {
             return;
         }
         // Names that start with the query are what the user is most likely typing towards.
-        String lowerQuery = query.toLowerCase(Locale.ROOT);
+        String slugQuery = PokeAPI.toSlug(query);
         matches.sort((a, b) -> Boolean.compare(
-                !a.getName().toLowerCase(Locale.ROOT).startsWith(lowerQuery),
-                !b.getName().toLowerCase(Locale.ROOT).startsWith(lowerQuery)));
+                !PokeAPI.toSlug(a.getName()).startsWith(slugQuery),
+                !PokeAPI.toSlug(b.getName()).startsWith(slugQuery)));
 
         searchMessage.setVisibility(View.GONE);
         LayoutInflater inflater = getLayoutInflater();

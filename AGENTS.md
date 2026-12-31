@@ -60,6 +60,9 @@ Fragments (PokedexFragment, TeamViewerFragment)
 
 - **Do NOT modify `.github/workflows/release_apk.yml`** — it works as-is and the user wants it left alone.
 - Queries use parameterized `?` placeholders in `TeamDatabase` — never revert to string concatenation.
+- Do NOT add `firebase-core` / `firebase-analytics`: the privacy policy states the app has no analytics.
+- Only `MainActivity` is exported. Backups are limited to the `TEAM` database (`res/xml/data_extraction_rules.xml`).
+- Classes filled in by Gson outside `models` need their own rule in `proguard-rules.pro`, or R8 breaks them in release builds only.
 - `android assert` is a no-op at runtime — use real null checks instead.
 
 ## Search implementation
@@ -68,11 +71,11 @@ Search fetches all Pokémon names once at fragment creation (`getAllPokemon(1000
 
 ## Pagination
 
-`PokeAPI.poke_list` is cumulative — each batch is appended. `PokedexListAdapter.onPokemonsDataChanged` detects new items by comparing `pokemon_list.size()` with `unfilteredData.size()` and appends only the delta to avoid scroll-to-top on load.
+`PokeAPI.poke_list` is cumulative — each batch is appended. `loadNextPage()` derives the offset from `poke_list.size()` and ignores calls while a page is in flight, so a failed page is retried rather than skipped; failures reach the fragment through `onPokemonsDataFailed()`. Pagination is off while a search filter is active (`filtered` flag in the adapter). `PokedexListAdapter.onPokemonsDataChanged` detects new items by comparing `pokemon_list.size()` with `unfilteredData.size()` and appends only the delta to avoid scroll-to-top on load.
 
 ## Color cache
 
-`PokedexListAdapter.colorCache` (HashMap keyed by Pokémon number) stores the computed dominant card color. First bind launches a background thread; subsequent binds apply the cached color instantly. Race condition guarded with `getBindingAdapterPosition()` check before UI update.
+`PokedexListAdapter.colorCache` (ConcurrentHashMap keyed by Pokémon number) stores the computed dominant card color. First bind launches a background thread; subsequent binds apply the cached color instantly. Race condition guarded with `getBindingAdapterPosition()` check before UI update.
 
 ## Versioning
 

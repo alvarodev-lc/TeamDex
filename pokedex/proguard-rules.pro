@@ -33,6 +33,12 @@
     <init>();
 }
 
+# Same for the GitHub API response behind the changelog screen, which lives outside models.
+-keep class es.upm.mssde.pokedex.GithubService$GitHubContent {
+    <fields>;
+    <init>();
+}
+
 # PokemonResult travels between activities as a Serializable extra.
 -keepclassmembers class * implements java.io.Serializable {
     static final long serialVersionUID;

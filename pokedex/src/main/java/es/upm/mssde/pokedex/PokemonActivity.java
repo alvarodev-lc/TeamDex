@@ -451,6 +451,7 @@ public class PokemonActivity extends AppCompatActivity {
             cryPlayer.prepareAsync();
         } catch (IOException e) {
             Log.e(LOG_TAG, "Failed to load pokemon cry", e);
+            Toast.makeText(this, R.string.poke_cry_error, Toast.LENGTH_SHORT).show();
         }
     }
 

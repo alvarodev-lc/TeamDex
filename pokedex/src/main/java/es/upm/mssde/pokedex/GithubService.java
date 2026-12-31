@@ -1,5 +1,7 @@
 package es.upm.mssde.pokedex;
 
+import com.google.gson.annotations.SerializedName;
+
 import retrofit2.Call;
 import retrofit2.http.GET;
 import retrofit2.http.Path;
@@ -13,6 +15,7 @@ public interface GithubService {
     );
 
     class GitHubContent {
+        @SerializedName("content")
         public String content; // base64 encoded content
     }
 }

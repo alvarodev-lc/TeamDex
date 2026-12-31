@@ -64,7 +64,7 @@ public class LogInActivity extends AppCompatActivity implements View.OnClickList
     private boolean validateLinkForm() {
         boolean valid = true;
 
-        String email = mEmailField.getText().toString();
+        String email = mEmailField.getText().toString().trim();
         if (TextUtils.isEmpty(email)) {
             mEmailField.setError(getString(R.string.field_required));
             valid = false;
@@ -87,7 +87,7 @@ public class LogInActivity extends AppCompatActivity implements View.OnClickList
             return;
         }
         // Get email and password from form
-        String email = mEmailField.getText().toString();
+        String email = mEmailField.getText().toString().trim();
         String password = mPasswordField.getText().toString();
 
         // Create EmailAuthCredential with email and password

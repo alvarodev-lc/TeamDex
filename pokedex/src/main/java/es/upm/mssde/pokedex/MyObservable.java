@@ -6,4 +6,6 @@ public interface MyObservable {
     void removeObserver(MyObserver myObserver);
 
     void notifyObserversPokemonsData();
+
+    void notifyObserversPokemonsDataFailed();
 }

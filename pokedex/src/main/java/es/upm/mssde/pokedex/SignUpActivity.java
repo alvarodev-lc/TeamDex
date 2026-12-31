@@ -61,7 +61,7 @@ public class SignUpActivity extends AppCompatActivity implements View.OnClickLis
     private boolean validateLinkForm() {
         boolean valid = true;
 
-        String email = mEmailField.getText().toString();
+        String email = mEmailField.getText().toString().trim();
         if (TextUtils.isEmpty(email)) {
             mEmailField.setError(getString(R.string.field_required));
             valid = false;
@@ -86,7 +86,7 @@ public class SignUpActivity extends AppCompatActivity implements View.OnClickLis
         }
 
         // Get email and password from form
-        String email = mEmailField.getText().toString();
+        String email = mEmailField.getText().toString().trim();
         String password = mPasswordField.getText().toString();
 
         mAuth.createUserWithEmailAndPassword(email, password)
@@ -103,7 +103,7 @@ public class SignUpActivity extends AppCompatActivity implements View.OnClickLis
                         // If sign in fails, display a message to the user.
                         Log.w(LOG_TAG, "createUserWithEmail:failure", task.getException());
                         String errorMsg = task.getException() != null ? task.getException().getMessage() : "Unknown error";
-                        Toast.makeText(SignUpActivity.this, "Authentication failed." + errorMsg,
+                        Toast.makeText(SignUpActivity.this, "Authentication failed: " + errorMsg,
                                 Toast.LENGTH_SHORT).show();
                     }
                 });

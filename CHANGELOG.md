@@ -1,3 +1,22 @@
+v2.0.2
+Fixes
+- The Pokédex no longer skips Pokémon when the connection fails, and lets you retry
+- Search now finds names typed with spaces, such as "Mr Mime"
+- Team Builder search recovers after a connection problem
+- Rotating the device keeps your current tab and no longer overlaps screens
+- The changelog screen loads again and can be scrolled
+- Fixed wrong card colors in the Pokédex
+- Start, login, sign up and changelog screens no longer sit under the system bars
+
+Privacy and security
+- Removed Google Analytics and the advertising ID permission
+- Removed the notification and wake lock permissions, which were not needed
+- Backups now include only your teams
+
+Other
+- Smaller app download
+- Updated Firebase Auth, Google Services, Gradle and Android Gradle Plugin
+
 v2.0.x
 Pokémon details
 - Brand-new Pokémon screen: header in the color of its type, official artwork or pixel art, both also in shiny
