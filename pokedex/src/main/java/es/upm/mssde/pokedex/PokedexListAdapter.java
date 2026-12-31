@@ -16,10 +16,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.squareup.picasso.Picasso;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -33,37 +33,35 @@ public class PokedexListAdapter extends RecyclerView.Adapter<PokedexListAdapter.
     public final ArrayList<PokemonResult> unfilteredData;
     private final OnPokemonClickListener onPokemonClickListener;
     private final PokeAPI pokeAPI;
-    private final Map<Integer, Integer> colorCache = new HashMap<>();
+    // Written from the color threads, read from the main thread.
+    private final Map<Integer, Integer> colorCache = new ConcurrentHashMap<>();
     public final int POKEMON_MAX_RESULTS = 100;
-    int offset = 0;
+    private final Runnable onLoadFailed;
+    private boolean filtered;
 
-    public PokedexListAdapter(OnPokemonClickListener onPokemonClickListener) {
+    public PokedexListAdapter(OnPokemonClickListener onPokemonClickListener, Runnable onLoadFailed) {
         data = new ArrayList<>();
         unfilteredData = new ArrayList<>();
         pokeAPI = new PokeAPI();
         this.onPokemonClickListener = onPokemonClickListener;
+        this.onLoadFailed = onLoadFailed;
         pokeAPI.addObserver(this);
         pokeAPI.setPokemonMaxResults(POKEMON_MAX_RESULTS);
     }
 
     public void unfilter() {
-        if (!unfilteredData.isEmpty()) {
-            Log.d("PokedexListAdapter", "unfilteredData.size() > 0");
-            int previousSize = data.size();
-            data.clear();
-            data.addAll(unfilteredData);
-            if (previousSize > 0) {
-                notifyItemRangeRemoved(0, previousSize);
-            }
-            notifyItemRangeInserted(0, unfilteredData.size());
+        if (!filtered) {
+            return;
         }
+        filtered = false;
+        replaceData(unfilteredData);
     }
 
     public void refreshPokemonData() {
-        Log.d("POKEMON_LIST_ADAPTER", "Refreshing pokemon data");
-        Log.d("POKEMON_LIST_ADAPTER", "Offset: " + offset);
-        pokeAPI.getPokemonsData(offset);
-        offset += POKEMON_MAX_RESULTS;
+        // Scrolling through search results must not load more of the full list.
+        if (!filtered) {
+            pokeAPI.loadNextPage();
+        }
     }
 
     @NonNull
@@ -95,9 +93,9 @@ public class PokedexListAdapter extends RecyclerView.Adapter<PokedexListAdapter.
                     int color = getDominantColor(bitmap);
                     int mutedColor = Color.argb(
                             (int) (Color.alpha(color) * 0.9),
-                            (int) (Color.red(color) * 1.1 + 20),
-                            (int) (Color.green(color) * 1.1 + 20),
-                            (int) (Color.blue(color) * 1.1 + 20)
+                            brighten(Color.red(color)),
+                            brighten(Color.green(color)),
+                            brighten(Color.blue(color))
                     );
                     colorCache.put(poke_num, mutedColor);
                     holder.cardView.post(() -> {
@@ -111,6 +109,11 @@ public class PokedexListAdapter extends RecyclerView.Adapter<PokedexListAdapter.
                 }
             });
         }
+    }
+
+    // Color.argb does not clamp: a channel over 255 would spill into the next one.
+    private static int brighten(int channel) {
+        return Math.min(255, (int) (channel * 1.1 + 20));
     }
 
     public static int getDominantColor(Bitmap bitmap) {
@@ -139,6 +142,9 @@ public class PokedexListAdapter extends RecyclerView.Adapter<PokedexListAdapter.
                 count++;
             }
         }
+        if (count == 0) {
+            return Color.TRANSPARENT;
+        }
         r /= count;
         g /= count;
         b /= count;
@@ -151,20 +157,23 @@ public class PokedexListAdapter extends RecyclerView.Adapter<PokedexListAdapter.
 
     @Override
     public int getItemCount() {
-        Log.d("poke_api", String.valueOf(data.size()));
         return data.size();
     }
 
     public void filterList(ArrayList<PokemonResult> filteredList) {
+        filtered = true;
+        replaceData(filteredList);
+    }
+
+    private void replaceData(List<PokemonResult> newData) {
         int previousSize = data.size();
         data.clear();
-        data.addAll(filteredList);
+        data.addAll(newData);
         if (previousSize > 0) {
             notifyItemRangeRemoved(0, previousSize);
         }
-        notifyItemRangeInserted(0, filteredList.size());
+        notifyItemRangeInserted(0, newData.size());
     }
-
 
     @Override
     public void onPokemonsDataChanged(ArrayList<PokemonResult> pokemon_list) {
@@ -176,12 +185,16 @@ public class PokedexListAdapter extends RecyclerView.Adapter<PokedexListAdapter.
         unfilteredData.addAll(newItems);
 
         // Only append to visible data when not currently filtering
-        boolean isFiltered = data.size() != previousUnfilteredSize;
-        if (!isFiltered) {
+        if (!filtered) {
             data.addAll(newItems);
             notifyItemRangeInserted(previousUnfilteredSize, newItemsCount);
         }
         Log.d("POKEMON_LIST_ADAPTER", "onPokemonsDataChanged");
+    }
+
+    @Override
+    public void onPokemonsDataFailed() {
+        onLoadFailed.run();
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener{
@@ -225,11 +238,12 @@ public class PokedexListAdapter extends RecyclerView.Adapter<PokedexListAdapter.
         if (pokeAPI.isAllNamesLoaded()) {
             return pokeAPI.searchByName(query);
         }
-        // Names still loading — fall back to local filter
-        String lowerQuery = query.toLowerCase(Locale.ROOT);
+        // Names still loading (or the request failed) — ask again and fall back to local filter
+        pokeAPI.loadAllPokemonNames();
+        String slugQuery = PokeAPI.toSlug(query);
         ArrayList<PokemonResult> results = new ArrayList<>();
         for (PokemonResult p : unfilteredData) {
-            if (p.getName().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+            if (PokeAPI.toSlug(p.getName()).contains(slugQuery)) {
                 results.add(p);
             }
         }

@@ -21,6 +21,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
+import com.google.android.material.snackbar.Snackbar;
+
 import java.util.ArrayList;
 
 import es.upm.mssde.pokedex.ChangeLogActivity;
@@ -32,14 +34,12 @@ import es.upm.mssde.pokedex.models.PokemonResult;
 public class PokedexFragment extends Fragment implements View.OnClickListener, PokedexListAdapter.OnPokemonClickListener, MenuProvider {
     private RecyclerView recyclerView;
     private PokedexListAdapter pokedexListAdapter;
-    private boolean charge_allowed;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         View view = inflater.inflate(R.layout.fragment_pokemon_recyclerview, container, false);
         recyclerView = view.findViewById(R.id.recyclerViewFragment);
-        pokedexListAdapter = new PokedexListAdapter(this);
+        pokedexListAdapter = new PokedexListAdapter(this, this::showLoadError);
         return view;
     }
 
@@ -64,19 +64,13 @@ public class PokedexFragment extends Fragment implements View.OnClickListener, P
                     int visibleItemCount = layoutManager.getChildCount();
                     int pastVisibleItems = layoutManager.findFirstVisibleItemPosition();
 
-                    if (charge_allowed) {
-                        if ((visibleItemCount + pastVisibleItems) >= totalItemCount) {
-                            charge_allowed = false;
-                            pokedexListAdapter.refreshPokemonData();
-                        }
-                    } else {
-                        charge_allowed = true;
+                    if ((visibleItemCount + pastVisibleItems) >= totalItemCount) {
+                        pokedexListAdapter.refreshPokemonData();
                     }
                 }
             }
         });
 
-        charge_allowed = true;
         pokedexListAdapter.refreshPokemonData();
         pokedexListAdapter.loadAllPokemonNames();
     }
@@ -94,7 +88,9 @@ public class PokedexFragment extends Fragment implements View.OnClickListener, P
         SearchView searchView = (SearchView) searchItem.getActionView();
 
         // Set the listener for query text changes.
-        assert searchView != null;
+        if (searchView == null) {
+            return;
+        }
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
             public boolean onQueryTextSubmit(String query) {
@@ -145,16 +141,25 @@ public class PokedexFragment extends Fragment implements View.OnClickListener, P
     }
 
     private void filter(String query) {
-        if (query.isEmpty()) {
+        if (query.trim().isEmpty()) {
             pokedexListAdapter.unfilter();
             return;
         }
         ArrayList<PokemonResult> results = pokedexListAdapter.searchAll(query);
+        pokedexListAdapter.filterList(results);
         if (results.isEmpty()) {
             Toast.makeText(getActivity(), "No pokémon found...", Toast.LENGTH_SHORT).show();
-        } else {
-            pokedexListAdapter.filterList(results);
         }
+    }
+
+    private void showLoadError() {
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        Snackbar.make(view, R.string.pokedex_load_error, Snackbar.LENGTH_INDEFINITE)
+                .setAction(R.string.poke_retry, v -> pokedexListAdapter.refreshPokemonData())
+                .show();
     }
 
     @Override

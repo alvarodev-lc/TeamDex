@@ -23,6 +23,9 @@ public class PokeAPI implements MyObservable {
     public final ArrayList<PokemonResult> poke_list;
     private final ArrayList<PokemonResult> allPokemonNames = new ArrayList<>();
     private boolean allNamesLoaded = false;
+    private boolean loadingNames = false;
+    private boolean loadingPage = false;
+    private boolean allPagesLoaded = false;
     private final List<MyObserver> myObservers;
 
     public PokeAPI() {
@@ -31,7 +34,16 @@ public class PokeAPI implements MyObservable {
         myObservers = new ArrayList<>();
     }
 
-    public void getPokemonsData(int offset){
+    /**
+     * Loads the page after the Pokémon already in {@link #poke_list}. The offset comes from what was
+     * actually received, so a failed page is requested again instead of being skipped.
+     */
+    public void loadNextPage() {
+        if (loadingPage || allPagesLoaded) {
+            return;
+        }
+        loadingPage = true;
+        int offset = poke_list.size();
         Log.d("getPokemonData", "offset: " + offset);
         IPokemonEndpoint apiService = retrofit.create(IPokemonEndpoint.class);
         Call<PokemonList> pokemonResultCall = apiService.getAllPokemon(POKEMON_MAX_RESULTS, offset);
@@ -39,22 +51,23 @@ public class PokeAPI implements MyObservable {
         pokemonResultCall.enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<PokemonList> call, @NonNull Response<PokemonList> response) {
-                if (response.isSuccessful()){
-                    PokemonList Pokemons = response.body();
-                    Log.d("poke_api_all", response.message());
-                    if (Pokemons == null) {
-                        Log.w("poke_api_all", "Response body was null for offset " + offset);
-                        return;
-                    }
-                    ArrayList<PokemonResult> Pokemon_list = Pokemons.getResults();
-                    poke_list.addAll(Pokemon_list);
-                    Log.d("poke_api_all", "poke_list size: " + poke_list.size());
-                    notifyObserversPokemonsData();
+                loadingPage = false;
+                PokemonList page = response.body();
+                if (!response.isSuccessful() || page == null || page.getResults() == null) {
+                    Log.w("poke_api_all", "Request failed with code " + response.code() + " for offset " + offset);
+                    notifyObserversPokemonsDataFailed();
+                    return;
                 }
+                allPagesLoaded = page.getNext() == null;
+                poke_list.addAll(page.getResults());
+                Log.d("poke_api_all", "poke_list size: " + poke_list.size());
+                notifyObserversPokemonsData();
             }
             @Override
             public void onFailure(@NonNull Call<PokemonList> call, @NonNull Throwable t) {
-                Log.d("poke_api_all", t.toString());
+                loadingPage = false;
+                Log.w("poke_api_all", t.toString());
+                notifyObserversPokemonsDataFailed();
             }
         });
     }
@@ -68,12 +81,17 @@ public class PokeAPI implements MyObservable {
             if (onLoaded != null) onLoaded.run();
             return;
         }
+        if (loadingNames) {
+            return;
+        }
+        loadingNames = true;
         IPokemonEndpoint apiService = retrofit.create(IPokemonEndpoint.class);
         Call<PokemonList> call = apiService.getAllPokemon(10000, 0);
         call.enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<PokemonList> call, @NonNull Response<PokemonList> response) {
-                if (response.isSuccessful() && response.body() != null) {
+                loadingNames = false;
+                if (response.isSuccessful() && response.body() != null && response.body().getResults() != null) {
                     allPokemonNames.addAll(response.body().getResults());
                     allNamesLoaded = true;
                     Log.d("poke_api_all_names", "Loaded " + allPokemonNames.size() + " pokemon names");
@@ -83,7 +101,8 @@ public class PokeAPI implements MyObservable {
 
             @Override
             public void onFailure(@NonNull Call<PokemonList> call, @NonNull Throwable t) {
-                Log.d("poke_api_all_names", t.toString());
+                loadingNames = false;
+                Log.w("poke_api_all_names", t.toString());
             }
         });
     }
@@ -94,15 +113,19 @@ public class PokeAPI implements MyObservable {
 
     public ArrayList<PokemonResult> searchByName(String query) {
         ArrayList<PokemonResult> results = new ArrayList<>();
-        String lowerQuery = query.toLowerCase(Locale.ROOT);
+        String slugQuery = toSlug(query);
         for (PokemonResult p : allPokemonNames) {
-            if (p.getName().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+            if (toSlug(p.getName()).contains(slugQuery)) {
                 results.add(p);
             }
         }
         return results;
     }
 
+    /** API names are slugs such as "mr-mime", while users type "Mr Mime". */
+    public static String toSlug(String text) {
+        return text.trim().toLowerCase(Locale.ROOT).replaceAll("[\\s-]+", "-");
+    }
 
     public void setPokemonMaxResults(int POKEMON_MAX_RESULTS) {
         this.POKEMON_MAX_RESULTS = POKEMON_MAX_RESULTS;
@@ -125,6 +148,13 @@ public class PokeAPI implements MyObservable {
         for (MyObserver myObserver : myObservers) {
             Log.d("notifyObserversPokemonsData", "Notifying observer");
             myObserver.onPokemonsDataChanged(poke_list);
+        }
+    }
+
+    @Override
+    public void notifyObserversPokemonsDataFailed() {
+        for (MyObserver myObserver : myObservers) {
+            myObserver.onPokemonsDataFailed();
         }
     }
 }

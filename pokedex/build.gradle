@@ -13,8 +13,8 @@ android {
         applicationId = "es.upm.mssde.pokedex"
         minSdk = 33
         targetSdk = 37
-        versionCode = 16
-        versionName = "2.0.1"
+        versionCode = 17
+        versionName = "2.0.2"
     }
     signingConfigs {
         release {
@@ -51,17 +51,16 @@ android {
     buildFeatures {
         viewBinding = true
     }
+    lint {
+        // Triggered by Picasso's notification helpers, which the app never uses.
+        disable 'NotificationPermission'
+    }
     namespace = 'es.upm.mssde.pokedex'
 }
 
 dependencies {
     implementation libs.appcompat
-    implementation libs.javax.annotation.api
     implementation libs.constraintlayout
-    implementation libs.lifecycle.livedata.ktx
-    implementation libs.lifecycle.viewmodel.ktx
-    implementation libs.navigation.fragment
-    implementation libs.navigation.ui
     implementation libs.cardview
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
@@ -69,24 +68,10 @@ dependencies {
     implementation libs.retrofit
     implementation libs.converter.gson
     implementation libs.picasso
-    implementation libs.glide
-    annotationProcessor libs.compiler
-    implementation libs.rxjava
-    implementation libs.rxandroid
-    // For control over item selection of both touch and mouse driven selection
     implementation libs.recyclerview
-    implementation libs.recyclerview.selection
-
 
     // Firebase
-    implementation libs.firebase.core
     implementation libs.firebase.auth
-
-    // JSOUP
-    implementation libs.jsoup
-
-    // MPAndroidChart
-    implementation libs.mpandroidchart
 
     // Material Components
     implementation fileTree(dir: 'libs', include: ['*.jar'])

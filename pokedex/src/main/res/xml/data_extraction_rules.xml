@@ -1,4 +1,10 @@
-<data-extraction-rule
-    type="file"
-    key="database"
-    path="databases/TEAM" />
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the saved teams are backed up: everything else (such as the Firebase session) stays on the device. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="TEAM" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="TEAM" />
+    </device-transfer>
+</data-extraction-rules>

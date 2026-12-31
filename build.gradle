@@ -6,5 +6,5 @@ plugins {
 }
 
 tasks.register('clean', Delete) {
-    delete rootProject.getLayout()
+    delete rootProject.layout.buildDirectory
 }

@@ -1,6 +1,5 @@
 package es.upm.mssde.pokedex.models;
 
-import javax.annotation.Generated;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 
@@ -8,7 +7,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
-@Generated("jsonschema2pojo")
 public class Species {
 
     @SerializedName("id")

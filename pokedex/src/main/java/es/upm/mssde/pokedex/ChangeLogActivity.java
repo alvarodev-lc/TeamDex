@@ -1,5 +1,6 @@
 package es.upm.mssde.pokedex;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -7,10 +8,13 @@ import android.util.Base64;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.activity.OnBackPressedDispatcher;
+
+import java.nio.charset.StandardCharsets;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -42,12 +46,13 @@ public class ChangeLogActivity extends AppCompatActivity {
         call.enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<GithubService.GitHubContent> call, @NonNull Response<GithubService.GitHubContent> response) {
-                if (response.isSuccessful()) {
-                    GithubService.GitHubContent body = response.body();
-                    if (body == null || body.content == null) return;
-                    String decodedContent = new String(Base64.decode(body.content, Base64.DEFAULT));
-                    changelogTextView.setText(decodedContent);
+                GithubService.GitHubContent body = response.body();
+                if (!response.isSuccessful() || body == null || body.content == null) {
+                    changelogTextView.setText(R.string.failed_to_load_changelog);
+                    return;
                 }
+                changelogTextView.setText(new String(
+                        Base64.decode(body.content, Base64.DEFAULT), StandardCharsets.UTF_8));
             }
 
             @Override
@@ -64,6 +69,7 @@ public class ChangeLogActivity extends AppCompatActivity {
 
         buttonHome.setOnClickListener(v -> {
             Intent intent = new Intent(ChangeLogActivity.this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(intent);
         });
 
@@ -72,6 +78,10 @@ public class ChangeLogActivity extends AppCompatActivity {
 
     public static void openBuyMeACoffee(android.content.Context context) {
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://buymeacoffee.com/alvarodevlc"));
-        context.startActivity(intent);
+        try {
+            context.startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(context, R.string.no_browser, Toast.LENGTH_SHORT).show();
+        }
     }
 }

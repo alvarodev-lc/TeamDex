@@ -104,6 +104,7 @@
     <string name="poke_artwork">Artwork</string>
     <string name="poke_cry_error">Couldn\'t play the cry</string>
     <string name="poke_load_error">Couldn\'t load this Pokémon. Check your connection and try again.</string>
+    <string name="pokedex_load_error">Couldn\'t load the Pokédex. Check your connection.</string>
     <string name="poke_retry">Retry</string>
     <string name="poke_loading">Loading…</string>
     <string name="poke_unknown">—</string>
@@ -170,6 +171,7 @@
     <string name="back_button">Back</string>
 
     <string name="failed_to_load_changelog">Failed to load changelog.</string>
+    <string name="no_browser">No app can open this link.</string>
     <string name="buy_me_a_coffee">☕ Buy me a coffee</string>
     <string name="team_number">Team #%1$s</string>
 

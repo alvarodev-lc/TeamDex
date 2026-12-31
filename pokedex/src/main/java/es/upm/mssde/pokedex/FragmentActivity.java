@@ -24,6 +24,11 @@ import es.upm.mssde.pokedex.fragment.TeamViewerFragment;
 
 public class FragmentActivity extends AppCompatActivity implements View.OnClickListener {
 
+    private static final String TAG_POKEDEX = "pokedex";
+    private static final String TAG_TEAMS = "teams";
+    private static final String STATE_TAB = "selected_tab";
+
+    private int selectedTab = 1;
     private PokedexFragment pokedexFragment;
     private TeamViewerFragment teamViewerFragment;
     private FragmentManager fm;
@@ -63,21 +68,35 @@ public class FragmentActivity extends AppCompatActivity implements View.OnClickL
 
         fm = getSupportFragmentManager();
 
+        // After a rotation or process death the fragments are restored already: reuse them, don't stack new ones.
+        pokedexFragment = (PokedexFragment) fm.findFragmentByTag(TAG_POKEDEX);
+        teamViewerFragment = (TeamViewerFragment) fm.findFragmentByTag(TAG_TEAMS);
+        if (savedInstanceState != null) {
+            selectedTab = savedInstanceState.getInt(STATE_TAB, 1);
+        }
+
         initData();
-        showFragment(1);
+        showFragment(selectedTab);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, selectedTab);
     }
 
     private void initData() {
         RadioButton rbTab1 = findViewById(R.id.rb_pokedex);
         RadioButton rbTab2 = findViewById(R.id.rb_team_builder);
 
-        rbTab1.setChecked(true);
+        (selectedTab == 2 ? rbTab2 : rbTab1).setChecked(true);
 
         rbTab1.setOnClickListener(this);
         rbTab2.setOnClickListener(this);
     }
 
     public void showFragment(int index) {
+        selectedTab = index;
         FragmentTransaction ft = fm.beginTransaction();
 
         hideFragments(ft);
@@ -88,7 +107,7 @@ public class FragmentActivity extends AppCompatActivity implements View.OnClickL
                     ft.show(pokedexFragment);
                 } else {
                     pokedexFragment = new PokedexFragment();
-                    ft.add(R.id.fl_container, pokedexFragment);
+                    ft.add(R.id.fl_container, pokedexFragment, TAG_POKEDEX);
                 }
                 break;
 
@@ -97,7 +116,7 @@ public class FragmentActivity extends AppCompatActivity implements View.OnClickL
                     ft.show(teamViewerFragment);
                 } else {
                     teamViewerFragment = new TeamViewerFragment();
-                    ft.add(R.id.fl_container, teamViewerFragment);
+                    ft.add(R.id.fl_container, teamViewerFragment, TAG_TEAMS);
                 }
                 break;
         }
@@ -124,6 +143,8 @@ public class FragmentActivity extends AppCompatActivity implements View.OnClickL
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             Intent myIntent = new Intent(getApplicationContext(), MainActivity.class);
+            // Return to the existing home screen instead of piling up a new one each time.
+            myIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(myIntent);
             return true;
         }
